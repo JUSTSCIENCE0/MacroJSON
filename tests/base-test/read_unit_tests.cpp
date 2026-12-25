@@ -4,6 +4,28 @@
 // License: MIT
 
 #include "ancillary.hpp"
+#include <macrojson/helpers.hpp>
+
+TEST(ReaderTests, OptionalSchemaValidation) {
+    const std::string json = R"({"i32_attr":42,"dbl_attr":3.14,"u64_attr":1,"str_attr":""})";
+    SimpleExample example{};
+    std::string error;
+    EXPECT_EQ(macrojson::json_str_to_object(json, example, error),
+              macrojson::E_MJSON_SCHEMA_VALIDATION_FAILED);
+    EXPECT_FALSE(error.empty());
+    EXPECT_EQ(example.i32_attr, 0);
+
+    error.clear();
+    EXPECT_EQ(macrojson::json_str_to_object(json, example, error, true),
+              macrojson::E_MJSON_SCHEMA_VALIDATION_FAILED);
+    EXPECT_NE(error.find("invalid keyword: minLength"), std::string::npos);
+    EXPECT_NE(error.find("invalid document: #/str_attr"), std::string::npos);
+    EXPECT_EQ(example.i32_attr, 0);
+
+    ASSERT_EQ(macrojson::json_str_to_object(json, example, error, false), macrojson::E_MJSON_OK);
+    EXPECT_EQ(example.i32_attr, 42);
+    EXPECT_EQ(macrojson::json_str_to_object("{", example, error, false), macrojson::E_MJSON_PARSE_FAILED);
+}
 
 TEST(ReaderTests, SimpleExampleTest) {
     const char* json_str = R"({
